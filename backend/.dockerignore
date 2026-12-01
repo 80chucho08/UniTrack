@@ -1,0 +1,17 @@
+# Lo que NO se envía a Docker al construir la imagen.
+
+# Secrets: jamás dentro de una imagen (cualquiera con la imagen podría leerlos).
+# En el contenedor las variables llegan del entorno (docker run --env-file / compose).
+.env
+.env.*
+!.env.example
+
+# Se instalan limpias dentro de la imagen (las de Windows no sirven en Linux)
+node_modules
+
+# No hacen falta para ejecutar
+npm-debug.log*
+*.log
+Dockerfile
+.dockerignore
+.git

@@ -21,6 +21,8 @@ Los servicios en `src/services/` encapsulan solicitudes para semestres, materias
 
 **Logs:** `config/logger.js` (pino) es el único logger; `env.js` usa `console.error` porque se carga antes. `middlewares/requestLogger.middleware.js` (pino-http, primer middleware de `app.js`) registra una línea por petición con id, método, URL, IP, status, tiempo y `userId`; nivel `info`/`warn`/`error` según 2xx/4xx/5xx. No se registran bodies ni headers, y `redact` oculta `authorization`, cookies y contraseñas. En producción escribe JSON a stdout; en desarrollo, `pino-pretty` (devDependency) lo muestra legible. Nivel con `LOG_LEVEL`. Las peticiones a `/api/health` no se registran salvo que fallen.
 
+**Contenedor:** `backend/Dockerfile` (multi-stage, Alpine, usuario `node`, `HEALTHCHECK` a `/api/health/live`). `server.js` atiende SIGTERM/SIGINT: deja de aceptar conexiones, termina las peticiones en curso y cierra el pool (tope de 8 s).
+
 **Healthchecks:** `routes/health.routes.js` se monta en `/api/health` antes del rate limit. `/live` (proceso vivo, para reiniciar el contenedor) y `/` (readiness con la BD, para monitoreo). `config/db.js` exporta el pool compartido.
 
 La autenticación de API usa JWT Bearer: `auth.controller.js` registra/autentica usuarios y `auth.middleware.js` verifica el token, dejando `{ id, email }` en `req.user`. Consulta [`api.md`](api.md) para el contrato observado.

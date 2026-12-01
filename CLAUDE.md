@@ -10,7 +10,8 @@ Las reglas generales del proyecto están en `AGENTS.md` (se importa abajo); la d
 
 Cada paquete se ejecuta desde su carpeta (`backend/` o `frontend/`); el `package-lock.json` de la raíz está vacío y no hay scripts de raíz.
 
-- Backend: `npm run dev` (nodemon) / `npm start`. Requiere MySQL accesible y `backend/.env` (`PORT`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_PORT`, `JWT_SECRET`).
+- Backend: `npm run dev` (nodemon) / `npm start`. Requiere MySQL accesible y `backend/.env` (ver `backend/.env.example`).
+- Imagen Docker del backend: `docker build -t unitrack-backend ./backend` (contexto `backend/`, respeta `backend/.dockerignore`). Corre como usuario `node` con `NODE_ENV=production`, así que exige un `JWT_SECRET` de 32+ caracteres; dentro del contenedor la MySQL de Windows es `host.docker.internal`, no `localhost`.
 - Frontend: `npm run dev` (Vite en `:5173`), `npm run build` (`tsc -b && vite build`), `npm run lint`.
 - No hay framework de pruebas en ninguno de los dos paquetes. Para verificar un cambio, usa `npm run build` y `npm run lint` en `frontend/` y prueba los endpoints contra el backend en marcha.
 

@@ -18,7 +18,7 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 
 ## Fase 1 — Docker en local
 
-- [ ] `Dockerfile` multi-stage del backend (alpine, usuario no-root, solo deps de producción).
+- [x] `Dockerfile` multi-stage del backend (alpine, usuario no-root, solo deps de producción) + apagado ordenado con SIGTERM.
 - [ ] `Dockerfile` del frontend (build de Vite servido por nginx).
 - [ ] `docker-compose.yml` con backend, frontend y MySQL con volumen persistente.
 - [ ] Runner de migraciones (hoy se aplican a mano).
@@ -74,3 +74,4 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 - **2026-11-27** — Hecho: logs estructurados con pino + pino-http. Una línea JSON por petición (id, userId, status, tiempo) y nivel según el resultado; los 500 incluyen el stack en el log y `requestId` en la respuesta. Header `X-Request-Id` (reutiliza el del proxy si es válido). Sin bodies ni tokens en los logs (verificado: la contraseña enviada no aparece). `LOG_LEVEL` configurable. En Fase 7 estos JSON son los que leerá Loki.
 - **2026-11-27** — Hecho: healthchecks `live` (sin BD) y `ready` (`SELECT 1` con timeout de 2 s → 503), fuera del rate limit y sin ensuciar los logs. Verificado con la BD arriba, inexistente y sin responder (503 a los 2 s), 520 consultas seguidas sin 429 y regresión 28/28. De la Fase 0 solo queda el punto de **Contraseñas**.
 - **2026-11-27** — Hecho: contraseñas. `/api/users/me` devolvía `password_hash` (`SELECT *`); ahora el modelo solo expone columnas públicas. Login con mensaje genérico y `bcrypt.compare` contra un hash de relleno cuando el correo no existe (medido: 386 vs 387 ms). Costo de bcrypt 10 → 12, y las cuentas antiguas se re-hashean solas al iniciar sesión. El registro devuelve token (antes `Register.tsx` iniciaba sesión con `undefined`). Verificado 9/9 + regresión 28/28. **Fase 0 cerrada.**
+- **2026-12-01** — Docker Desktop instalado (WSL 2, límite de 6 GB en `.wslconfig`). Hecho: `backend/Dockerfile` multi-stage sobre `node:22.23.5-alpine3.24` (versión fija), `npm ci --omit=dev`, sin npm en la imagen final, código de root y proceso como `node` (no puede modificar su propio código), `HEALTHCHECK` contra `/api/health/live`, y `.dockerignore` que deja fuera `.env` y `node_modules`. `server.js` maneja SIGTERM (cierra el servidor y el pool). Verificado: sin `.env` ni devDependencies dentro, estado `healthy`, conexión a MySQL del host por `host.docker.internal`, `docker stop` en 788 ms con salida 0. El arranque en producción rechazó el `JWT_SECRET` corto de desarrollo, como se diseñó en la Fase 0.
