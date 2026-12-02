@@ -16,13 +16,13 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 - [x] **Logs estructurados** con `pino` y id por request.
 - [x] **Healthcheck** `GET /api/health` que revise la BD (y `GET /api/health/live` sin BD).
 
-## Fase 1 — Docker en local
+## Fase 1 — Docker en local ✅
 
 - [x] `Dockerfile` multi-stage del backend (alpine, usuario no-root, solo deps de producción) + apagado ordenado con SIGTERM.
 - [x] `Dockerfile` del frontend (build de Vite servido por nginx no-root, con proxy `/api`, CSP y caché).
-- [ ] `docker-compose.yml` con backend, frontend y MySQL con volumen persistente.
-- [ ] Runner de migraciones (hoy se aplican a mano).
-- [ ] Docker Security: `.dockerignore`, sin secrets en la imagen, versiones fijas, MySQL sin puerto público, `read_only` donde aplique.
+- [x] `docker-compose.yml` con backend, frontend y MySQL con volumen persistente.
+- [x] Runner de migraciones (`npm run migrate`, servicio `migrate` en compose).
+- [x] Docker Security: `.dockerignore`, sin secrets en la imagen, versiones fijas, MySQL sin puerto público, `read_only` donde aplique (+ `cap_drop: ALL`, `no-new-privileges`, redes separadas).
 
 ## Fase 2 — CI con GitHub Actions
 
@@ -76,3 +76,4 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 - **2026-11-27** — Hecho: contraseñas. `/api/users/me` devolvía `password_hash` (`SELECT *`); ahora el modelo solo expone columnas públicas. Login con mensaje genérico y `bcrypt.compare` contra un hash de relleno cuando el correo no existe (medido: 386 vs 387 ms). Costo de bcrypt 10 → 12, y las cuentas antiguas se re-hashean solas al iniciar sesión. El registro devuelve token (antes `Register.tsx` iniciaba sesión con `undefined`). Verificado 9/9 + regresión 28/28. **Fase 0 cerrada.**
 - **2026-12-01** — Docker Desktop instalado (WSL 2, límite de 6 GB en `.wslconfig`). Hecho: `backend/Dockerfile` multi-stage sobre `node:22.23.5-alpine3.24` (versión fija), `npm ci --omit=dev`, sin npm en la imagen final, código de root y proceso como `node` (no puede modificar su propio código), `HEALTHCHECK` contra `/api/health/live`, y `.dockerignore` que deja fuera `.env` y `node_modules`. `server.js` maneja SIGTERM (cierra el servidor y el pool). Verificado: sin `.env` ni devDependencies dentro, estado `healthy`, conexión a MySQL del host por `host.docker.internal`, `docker stop` en 788 ms con salida 0. El arranque en producción rechazó el `JWT_SECRET` corto de desarrollo, como se diseñó en la Fase 0.
 - **2026-12-01** — Hecho: `frontend/Dockerfile` (compila con Node y sirve con `nginx-unprivileged:1.31.7-alpine3.24`, usuario `nginx`, puerto 8080; imagen de 92 MB sin Node). `nginx/default.conf`: fallback de la SPA a `index.html`, `/assets/` con caché de un año (nombres con hash) e `index.html` sin caché, gzip, `/healthz`, y proxy de `/api/` al contenedor `backend` (resuelto en cada petición con el DNS de Docker) con `X-Forwarded-*` y `X-Request-Id`. El frontend se compila con `VITE_API_URL=/api`: mismo origen, sin CORS. CSP estricta (solo Google Fonts como externo) sin violaciones en Login, Registro, Inicio, Horario y To-Do. Verificado con los dos contenedores en una red de Docker: registro e inicio de sesión de punta a punta, recarga en rutas internas, backend sin puerto publicado y el mismo request id en el log de nginx y en el de pino.
+- **2026-12-01** — Hecho: `docker-compose.yml` con `db` (MySQL 8.0.45, volumen `db-data`, sin puertos), `migrate`, `backend` y `frontend` (solo `127.0.0.1:8080`). Esquema base extraído a `000_initial_schema.sql` y runner de migraciones con tabla `schema_migrations`, candado y modo `--baseline`. Redes `app` y `data` (internal): el frontend no puede resolver `db` y la BD no sale a internet. `read_only`, `cap_drop: ALL` y `no-new-privileges` en backend y frontend. De paso: los límites de zod eran mayores que varias columnas (p. ej. nombre de semestre 100 contra 50), lo que daba 500; ahora coinciden. Verificado: arranque en orden, regresión 28/28 a través de nginx, 400 con un nombre de 60 caracteres y datos intactos tras `down`/`up`. **Fase 1 cerrada.**

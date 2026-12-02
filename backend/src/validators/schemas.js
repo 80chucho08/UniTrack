@@ -1,4 +1,6 @@
-// Esquemas de validación por recurso. Describen qué forma DEBE tener cada body;
+// Esquemas de validación por recurso. Los límites de longitud coinciden con las
+// columnas de database/migrations/000_initial_schema.sql: si cambias uno, cambia el otro.
+// Describen qué forma DEBE tener cada body;
 // lo que no aparece aquí se descarta (z.object elimina campos desconocidos).
 const { z, id, requiredText, nullableText, numberInRange, nullableDate } = require("./common");
 
@@ -6,6 +8,7 @@ const email = z
     .string({ error: "El correo es obligatorio" })
     .trim()
     .toLowerCase()
+    .max(150, { error: "El correo no puede tener más de 150 caracteres" })
     .pipe(z.email({ error: "El correo no es válido" }));
 
 // ---------- Auth ----------
@@ -27,7 +30,7 @@ const login = z.object({
 
 // ---------- Semestres ----------
 const createSemester = z.object({
-    name: requiredText("El nombre del semestre", 100),
+    name: requiredText("El nombre del semestre", 50),
     period: requiredText("El periodo", 50),
 });
 
@@ -38,7 +41,7 @@ const credits = z
     .refine((value) => value === null || Number.isInteger(value), { error: "Los créditos deben ser un número entero" });
 
 const teacherEmail = z
-    .union([z.literal(""), z.null(), z.string().trim().pipe(z.email({ error: "El correo del profesor no es válido" }))])
+    .union([z.literal(""), z.null(), z.string().trim().max(150, { error: "El correo del profesor no puede tener más de 150 caracteres" }).pipe(z.email({ error: "El correo del profesor no es válido" }))])
     .transform((value) => (value === "" ? null : value));
 
 const subjectFields = {
@@ -46,7 +49,7 @@ const subjectFields = {
     teacher_name: nullableText("El nombre del profesor", 100).optional(),
     teacher_email: teacherEmail.optional(),
     credits: credits.optional(),
-    color: nullableText("El color", 30).optional(),
+    color: nullableText("El color", 20).optional(),
     evaluation_criteria: nullableText("Los criterios de evaluación", 5000).optional(),
 };
 
@@ -60,7 +63,7 @@ const headerImage = z.object({
 
 // ---------- Notas ----------
 const noteFields = {
-    title: requiredText("El título de la nota", 200),
+    title: requiredText("El título de la nota", 150),
     content: z.string({ error: "El contenido debe ser texto" }).max(50000, { error: "La nota es demasiado larga" }).nullable().optional(),
 };
 const createNote = z.object(noteFields);
@@ -68,7 +71,7 @@ const updateNote = z.object(noteFields).partial();
 
 // ---------- Tareas ----------
 const todoFields = {
-    title: requiredText("El título de la tarea", 200),
+    title: requiredText("El título de la tarea", 150),
     description: nullableText("La descripción", 2000).optional(),
     due_date: nullableDate.optional(),
 };
@@ -106,7 +109,7 @@ const createScheduleEntry = z
         day: z.enum(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], { error: "Día inválido (Monday a Saturday)" }),
         start_time: time("La hora de inicio"),
         end_time: time("La hora de fin").nullable().optional(),
-        classroom: nullableText("El salón", 100).optional(),
+        classroom: nullableText("El salón", 50).optional(),
     })
     .refine((entry) => !entry.end_time || entry.end_time > entry.start_time, {
         error: "La hora de fin debe ser posterior a la de inicio",

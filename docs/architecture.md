@@ -25,6 +25,8 @@ Los servicios en `src/services/` encapsulan solicitudes para semestres, materias
 
 **Contenedor del frontend:** `frontend/Dockerfile` compila con Vite (`VITE_API_URL=/api`) y sirve `dist/` con nginx no-root en el puerto 8080. `frontend/nginx/default.conf`: fallback de la SPA, caché larga en `/assets/`, `/healthz` y proxy de `/api/` a `backend:3000` (mismo origen, sin CORS); `security-headers.conf` define la CSP.
 
+**docker-compose.yml** (raíz): `db` → `migrate` → `backend` → `frontend`, encadenados con `depends_on` (MySQL sano, migraciones terminadas con éxito, backend sano). Dos redes: `app` (frontend ↔ backend) y `data` (backend/migrate ↔ db, `internal`, sin salida a internet), así que el frontend no ve la base. Solo el frontend publica puerto, en `127.0.0.1`. `backend` y `frontend` corren con `read_only`, `cap_drop: ALL` y `no-new-privileges`. Los secrets llegan del `.env` de la raíz (`.env.example`); compose no arranca si faltan.
+
 **Healthchecks:** `routes/health.routes.js` se monta en `/api/health` antes del rate limit. `/live` (proceso vivo, para reiniciar el contenedor) y `/` (readiness con la BD, para monitoreo). `config/db.js` exporta el pool compartido.
 
 La autenticación de API usa JWT Bearer: `auth.controller.js` registra/autentica usuarios y `auth.middleware.js` verifica el token, dejando `{ id, email }` en `req.user`. Consulta [`api.md`](api.md) para el contrato observado.

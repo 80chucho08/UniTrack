@@ -1,0 +1,105 @@
+# UniTrack completo con un solo comando:
+#
+#   copy .env.example .env      (y completa los secrets)
+#   docker compose up -d --build
+#   abre http://localhost:8080
+#
+# Servicios: db (MySQL) -> migrate (crea/actualiza tablas y termina) -> backend -> frontend
+#
+#   navegador ──▶ frontend:8080 ──/api──▶ backend:3000 ──▶ db:3306
+#                 (único puerto           (red "app")       (red "data",
+#                  publicado)                                sin salida al host)
+
+name: unitrack
+
+services:
+  db:
+    image: mysql:8.0.45 # versión fija, la misma que la base local
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: unitrack
+      MYSQL_USER: unitrack
+      # ${VAR:?mensaje}: si falta en .env, compose se niega a arrancar
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Define DB_ROOT_PASSWORD en .env}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
+    volumes:
+      # Los datos viven en el volumen, no en el contenedor: sobreviven a
+      # "docker compose down" y a actualizar la imagen de MySQL
+      - db-data:/var/lib/mysql
+    # SIN "ports": MySQL no es accesible desde fuera de Docker, solo desde la red "data"
+    networks: [data]
+    healthcheck:
+      # mysqladmin ping responde aunque no tenga credenciales: basta con que el servidor esté arriba
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  # Tarea de una sola vez: aplica las migraciones pendientes y termina
+  migrate:
+    build: ./backend
+    image: unitrack-backend
+    command: ["node", "src/db/migrate.js"]
+    environment: &backend-env
+      NODE_ENV: production
+      DB_HOST: db # el nombre del servicio es su dirección en la red de Docker
+      DB_PORT: 3306
+      DB_USER: unitrack
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      DB_NAME: unitrack
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data]
+    restart: "no"
+
+  backend:
+    image: unitrack-backend
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      TRUST_PROXY: 1 # detrás de nginx: la IP real llega en X-Forwarded-For
+    depends_on:
+      migrate:
+        # No arranca sobre una base sin tablas o a medio migrar
+        condition: service_completed_successfully
+    # SIN "ports": solo nginx le habla, por la red "app"
+    networks: [app, data]
+    # Endurecimiento: sistema de archivos de solo lectura, sin capacidades de
+    # Linux y sin poder escalar privilegios dentro del contenedor
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  frontend:
+    build: ./frontend
+    image: unitrack-frontend
+    restart: unless-stopped
+    # 127.0.0.1: solo accesible desde esta PC, no desde otros equipos de la red.
+    # (Docker publica puertos saltándose el firewall del sistema; en el VPS esto importa.)
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [app]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  # frontend <-> backend
+  app:
+  # backend/migrate <-> db. internal: sin salida a internet; el frontend no está aquí,
+  # así que ni siquiera puede ver la base de datos
+  data:
+    internal: true
+
+volumes:
+  db-data:
