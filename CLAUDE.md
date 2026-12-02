@@ -12,6 +12,7 @@ Cada paquete se ejecuta desde su carpeta (`backend/` o `frontend/`); el `package
 
 - Backend: `npm run dev` (nodemon) / `npm start`. Requiere MySQL accesible y `backend/.env` (ver `backend/.env.example`).
 - Imagen Docker del backend: `docker build -t unitrack-backend ./backend` (contexto `backend/`, respeta `backend/.dockerignore`). Corre como usuario `node` con `NODE_ENV=production`, así que exige un `JWT_SECRET` de 32+ caracteres; dentro del contenedor la MySQL de Windows es `host.docker.internal`, no `localhost`.
+- Imagen del frontend: `docker build -t unitrack-frontend ./frontend` (nginx no-root en `:8080`). Se compila con `VITE_API_URL=/api` y nginx (`frontend/nginx/default.conf`) reenvía `/api/` al host `backend:3000` de la red de Docker. La CSP está en `frontend/nginx/security-headers.conf`: si el frontend empieza a cargar algo de otro dominio (fuentes, imágenes, scripts, APIs), hay que añadirlo ahí o el navegador lo bloqueará.
 - Frontend: `npm run dev` (Vite en `:5173`), `npm run build` (`tsc -b && vite build`), `npm run lint`.
 - No hay framework de pruebas en ninguno de los dos paquetes. Para verificar un cambio, usa `npm run build` y `npm run lint` en `frontend/` y prueba los endpoints contra el backend en marcha.
 
