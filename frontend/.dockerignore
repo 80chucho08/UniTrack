@@ -1,0 +1,17 @@
+# Lo que NO se envía a Docker al construir la imagen.
+
+# Variables locales (Vite incrustaría su contenido en el bundle)
+.env
+.env.*
+!.env.example
+
+# Se generan dentro de la imagen
+node_modules
+dist
+
+# No hacen falta para compilar
+*.log
+Dockerfile
+.dockerignore
+.git
+README.md
