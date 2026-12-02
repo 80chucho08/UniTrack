@@ -6,7 +6,7 @@
 - Mantén los cambios dentro del área solicitada. No asumas que el README de `frontend/` describe el producto: es la plantilla original de Vite.
 - Frontend y backend tienen `package.json` independientes. Ejecuta comandos desde la carpeta correspondiente; no hay scripts de raíz ni configuración de pruebas encontrada.
 - El frontend usa URLs locales codificadas (`localhost:3000`, origen Vite `localhost:5173`). El backend carga variables de `backend/.env`; no leas ni registres valores secretos.
-- No supongas que el esquema SQL está completo: el repositorio no incluye migraciones ni DDL. Consulta `docs/database.md` para los límites conocidos.
+- El esquema SQL vive en `backend/database/migrations/` (`000_initial_schema.sql` + migraciones numeradas, aplicadas con `npm run migrate`). Consulta `docs/database.md`.
 - Al cambiar contratos, revisa tanto rutas/controladores del backend como llamadas en `frontend/src/services/` y páginas que usan `fetch` directamente.
 
 ## Comandos definidos

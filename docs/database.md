@@ -2,13 +2,17 @@
 
 ## Conexión
 
-`backend/src/config/db.js` crea un pool de `mysql2/promise` leyendo `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `DB_PORT`; usa `waitForConnections`, límite de 10 conexiones y cola sin límite. `server.js` ejecuta una consulta `SELECT 1 + 1 AS RESULT` al arrancar.
+`backend/src/config/db.js` crea un pool de `mysql2/promise` leyendo `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `DB_PORT`; usa `waitForConnections`, límite de 10 conexiones y cola sin límite. `server.js` comprueba la conexión al arrancar (`testConnection`) y cierra el pool al apagarse (SIGTERM).
 
 El `.env` local está excluido por `.gitignore`; no documentar aquí sus valores. El archivo observado contiene nombres para `PORT`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `JWT_SECRET`. El código también usa `DB_PORT`, pero no aparece en esos nombres observados. Los valores efectivos dependen del entorno.
 
 ## Migraciones
 
-No hay DDL base ni semillas en el repositorio. Los cambios de esquema nuevos van en `backend/database/migrations/` como SQL numerado, a aplicar a mano en orden:
+Los cambios de esquema van en `backend/database/migrations/` como SQL numerado. `npm run migrate` (`backend/src/db/migrate.js`) aplica en orden los que falten y los anota en la tabla `schema_migrations`; usa `GET_LOCK` para que dos copias no migren a la vez y termina con código ≠ 0 si una falla. En Docker lo ejecuta el servicio `migrate` de `docker-compose.yml` antes de arrancar el backend.
+
+Para una base que ya tiene el esquema (como la MySQL local creada a mano), `npm run migrate -- --baseline` marca todas las migraciones como aplicadas sin ejecutarlas.
+
+- `000_initial_schema.sql`: esquema base (las 7 tablas, sin `subjects.header_image`), extraído con `SHOW CREATE TABLE` de la base local MySQL 8.0.45.
 
 - `001_add_subject_header_image.sql`: agrega `subjects.header_image MEDIUMTEXT NULL` (portada del dashboard de la materia).
 
@@ -26,7 +30,7 @@ Las columnas se infieren del código y se contrastaron con una base local. `note
 | `todos` | `id`, `user_id`, `subject_id` (nullable), `title`, `description`, `due_date`, `status` (`pending`/`completed`), `created_at` | Tareas de una materia. |
 | `grades` | `id`, `user_id`, `subject_id`, `name`, `value` decimal(5,2), `weight` decimal(5,2), `date`, `created_at` | Calificaciones ponderadas de una materia. |
 
-No es posible confirmar relaciones físicas ni restricciones a partir del código. Las consultas relacionan `subjects.semester_id` con `semesters.id` y `schedule.subject_id` con `subjects.id`.
+El DDL completo (tipos, longitudes, índices y llaves foráneas) está en `000_initial_schema.sql`. Los límites de longitud de `validators/schemas.js` coinciden con las columnas: si cambias uno, cambia el otro.
 
 ## Modelos
 
