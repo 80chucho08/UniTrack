@@ -44,6 +44,11 @@ describe("ciclo crear → editar → borrar", () => {
         expect((await user.get(url)).status).toBe(404);
     });
 
+    it("no se puede crear una materia en un semestre que no existe", async () => {
+        const res = await user.post("/api/semesters/99999999/subjects", { name: "Física" });
+        expect(res.status, res.text).toBe(404);
+    });
+
     it("una tarea puede no tener materia", async () => {
         const res = await user.post("/api/todos", { title: "Pagar inscripción", subject_id: "" });
         expect(res.status).toBe(201);
@@ -59,6 +64,8 @@ describe("datos inválidos → 400", () => {
         ["fecha imposible", "post", () => "/api/todos", { title: "x", due_date: "2026-02-30" }],
         ["estado desconocido", "put", () => "/api/todos/1", { status: "hecho" }],
         ["título más largo que la columna", "post", () => "/api/todos", { title: "a".repeat(151) }],
+        ["clase sin hora de fin", "post", () => "/api/schedule/grid", { subject_id: 1, day: "Monday", start_time: "10:00" }],
+        ["clase con hora de fin nula", "post", () => "/api/schedule/grid", { subject_id: 1, day: "Monday", start_time: "10:00", end_time: null }],
         ["clase que termina antes de empezar", "post", () => "/api/schedule/grid", { subject_id: 1, day: "Monday", start_time: "10:00", end_time: "09:00" }],
         ["imagen que no es imagen", "put", () => `/api/subjects/${subjectId}/header-image`, { header_image: "javascript:alert(1)" }],
     ])("%s", async (_caso, method, url, body) => {

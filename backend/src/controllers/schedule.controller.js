@@ -14,7 +14,7 @@ const getSubjectsBySemester = async (req, res) => {
 const saveScheduleSubject = async (req, res) => {
     const userId = req.user.id;
     // req.body validado por schemas.createScheduleEntry
-    const { subject_id, day, start_time, end_time = null, classroom = null } = req.body;
+    const { subject_id, day, start_time, end_time, classroom = null } = req.body;
 
     // Autorización: solo se puede poner en el horario una materia propia
     if (!(await subjectModel.subjectBelongsToUser(userId, subject_id))) {

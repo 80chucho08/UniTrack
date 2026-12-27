@@ -1,4 +1,5 @@
 const subjectModel = require("../models/subject.model");
+const semesterModel = require("../models/semester.model");
 
 // Tamaño máximo aceptado para la imagen de encabezado (caracteres de la data URL)
 const MAX_HEADER_IMAGE_LENGTH = 4 * 1024 * 1024;
@@ -39,6 +40,12 @@ const getSubjectById = async (req, res) => {
 const createSubject = async (req, res) => {
     const userId = req.user.id;
     const { semesterId } = req.params;
+
+    // Autorización: solo en un semestre propio. 404 (y no 403) para no revelar
+    // que ese id existe y es de otra persona.
+    if (!(await semesterModel.semesterBelongsToUser(userId, semesterId))) {
+        return res.status(404).json({ message: "Semestre no encontrado" });
+    }
 
     // req.body validado por schemas.createSubject
     const subjectId = await subjectModel.addSubject(

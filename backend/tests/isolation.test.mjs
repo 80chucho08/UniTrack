@@ -31,6 +31,7 @@ describe("Beto recibe 404 con los recursos de Ana", () => {
         ["editar la materia", "put", () => `/api/subjects/${ids.subjectId}`, { name: "Robada" }],
         ["cambiar la imagen", "put", () => `/api/subjects/${ids.subjectId}/header-image`, { header_image: null }],
         ["borrar la materia", "delete", () => `/api/subjects/${ids.subjectId}`],
+        ["crear una materia en su semestre", "post", () => `/api/semesters/${ids.semesterId}/subjects`, { name: "Intrusa" }],
         ["leer sus notas", "get", () => `/api/subjects/${ids.subjectId}/notes`],
         ["crear una nota", "post", () => `/api/subjects/${ids.subjectId}/notes`, { title: "x" }],
         ["editar una nota", "put", () => `/api/notes/${ids.note}`, { title: "x" }],
