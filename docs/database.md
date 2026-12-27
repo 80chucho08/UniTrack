@@ -2,7 +2,7 @@
 
 ## Conexión
 
-`backend/src/config/db.js` crea un pool de `mysql2/promise` leyendo `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `DB_PORT`; usa `waitForConnections`, límite de 10 conexiones y cola sin límite. `server.js` comprueba la conexión al arrancar (`testConnection`) y cierra el pool al apagarse (SIGTERM).
+`backend/src/config/db.js` crea un pool de `mysql2/promise` leyendo `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `DB_PORT` (y `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`, necesaria sin TLS si la BD no está en localhost: ver `config/env.js`); usa `waitForConnections`, límite de 10 conexiones y cola sin límite. `server.js` comprueba la conexión al arrancar (`testConnection`) y cierra el pool al apagarse (SIGTERM).
 
 El `.env` local está excluido por `.gitignore`; no documentar aquí sus valores. El archivo observado contiene nombres para `PORT`, `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` y `JWT_SECRET`. El código también usa `DB_PORT`, pero no aparece en esos nombres observados. Los valores efectivos dependen del entorno.
 

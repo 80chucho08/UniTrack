@@ -9,7 +9,7 @@
 
 # Versión FIJA (no "latest" ni "22-alpine"): la misma imagen hoy y dentro de un año.
 # Actualizarla es un cambio consciente (más adelante, Dependabot abrirá el PR).
-ARG NODE_IMAGE=node:22.23.5-alpine3.24
+ARG NODE_IMAGE=node:22.24.0-alpine3.24
 
 # ---------- Etapa 1: dependencias de producción ----------
 FROM ${NODE_IMAGE} AS deps
@@ -27,6 +27,11 @@ RUN npm ci --omit=dev && npm cache clean --force
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
+
+# Parches de seguridad de Alpine publicados DESPUÉS de que se creara la imagen base
+# (que se reconstruye cada varias semanas). Docker cachea esta capa: para traer parches
+# nuevos en tu PC, construye con "docker compose build --no-cache".
+RUN apk upgrade --no-cache
 
 # npm no hace falta para ejecutar la app: quitarlo reduce tamaño y vulnerabilidades
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx

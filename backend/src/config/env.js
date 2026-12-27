@@ -23,6 +23,16 @@ if (nodeEnv === "production" && process.env.JWT_SECRET.length < 32) {
     process.exit(1);
 }
 
+// En su primer login, MySQL 8 necesita enviar su clave pública para cifrar la contraseña.
+// Sin TLS, quien controle la red podría cambiarla por la suya y obtener la contraseña, así
+// que mysql2 lo rechaza por defecto. Solo se permite si el tráfico no sale de esta máquina
+// (localhost) o si se pide de forma explícita para una red privada, como la de docker-compose.
+// Si algún día la BD está en otro servidor, NO lo actives: usa TLS.
+const isLocalDb = ["localhost", "127.0.0.1", "::1"].includes(process.env.DB_HOST);
+const allowPublicKeyRetrieval = process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL
+    ? process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === "true"
+    : isLocalDb;
+
 const config = {
     nodeEnv,
     isProduction: nodeEnv === "production",
@@ -35,6 +45,7 @@ const config = {
         password: process.env.DB_PASSWORD || "",
         name: process.env.DB_NAME,
         port: Number(process.env.DB_PORT) || 3306,
+        allowPublicKeyRetrieval,
     },
     jwtSecret: process.env.JWT_SECRET,
     // Cuántos proxies hay delante de la app (Caddy/Nginx = 1). Con 0, req.ip es la IP

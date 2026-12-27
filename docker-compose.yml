@@ -49,6 +49,8 @@ services:
       DB_USER: unitrack
       DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
       DB_NAME: unitrack
+      # La red "data" es interna y solo la usan estos contenedores (ver config/env.js)
+      DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     depends_on:

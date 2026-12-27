@@ -1,0 +1,73 @@
+# Busca vulnerabilidades CONOCIDAS en las dependencias y en las imágenes.
+#
+# Va aparte de ci.yml porque también corre cada semana: tu código puede no cambiar y
+# aun así volverse vulnerable, porque alguien descubre un fallo en algo que ya usas.
+name: Seguridad
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 13 * * 1" # lunes, 13:23 UTC (hora no redonda: a en punto GitHub se satura)
+  workflow_dispatch: # botón "Run workflow" para lanzarlo a mano
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "22.24.0" # la misma que en ci.yml y en los Dockerfile
+
+jobs:
+  npm-audit:
+    name: npm audit (${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false # que un paquete falle no oculta el resultado del otro
+      matrix:
+        package: [backend, frontend]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      # Solo lee package-lock.json: no hace falta instalar nada.
+      # Falla con vulnerabilidades altas o críticas; las menores solo se muestran.
+      - run: npm audit --audit-level=high
+        working-directory: ${{ matrix.package }}
+
+  trivy:
+    name: Trivy (imagen ${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [backend, frontend]
+    env:
+      # Fijada por digest. En marzo de 2026 atacantes publicaron versiones maliciosas de
+      # Trivy moviendo etiquetas existentes: un digest no se puede mover.
+      TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # npm audit solo ve paquetes de npm; Trivy mira la imagen entera: Alpine, OpenSSL, nginx...
+      # Se le pasa la imagen como archivo para no darle acceso al Docker de la máquina.
+      - name: Construir y exportar la imagen
+        run: |
+          docker build -t scan-target:latest ./${{ matrix.package }}
+          mkdir scan && docker save scan-target:latest -o scan/image.tar
+      # --ignore-unfixed: lo que aún no tiene arreglo no bloquea, porque no podrías hacer nada
+      - name: Escanear
+        run: |
+          docker run --rm -v "$PWD/scan:/scan:ro" "$TRIVY_IMAGE" image \
+            --input /scan/image.tar --scanners vuln,secret \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress
