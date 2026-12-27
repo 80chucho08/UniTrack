@@ -15,3 +15,7 @@ npm-debug.log*
 Dockerfile
 .dockerignore
 .git
+
+# Solo desarrollo
+tests
+vitest.config.mjs

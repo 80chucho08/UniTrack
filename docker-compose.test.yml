@@ -1,0 +1,23 @@
+# MySQL desechable para las pruebas del backend (npm run test:db, en tu PC y en la CI).
+#
+# Va aparte de docker-compose.yml para que las pruebas NUNCA toquen tus datos: otro
+# proyecto, otro puerto (3307) y los datos en RAM (tmpfs), que se borran al apagarla.
+name: unitrack-test
+
+services:
+  db:
+    image: mysql:8.0.45 # la misma versión que en docker-compose.yml
+    environment:
+      # Contraseña fija a propósito: base vacía, en RAM y accesible solo desde esta PC
+      MYSQL_ROOT_PASSWORD: unitrack-test
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_general_ci
+    ports:
+      - "127.0.0.1:3307:3306"
+    tmpfs: [/var/lib/mysql]
+    healthcheck:
+      # Por TCP y con contraseña: durante la inicialización MySQL arranca una vez sin red,
+      # y un ping por socket la daría por lista antes de tiempo
+      test: ["CMD", "mysql", "-h", "127.0.0.1", "-uroot", "-punitrack-test", "-e", "SELECT 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
