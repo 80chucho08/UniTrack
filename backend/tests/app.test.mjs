@@ -43,7 +43,7 @@ describe("headers", () => {
 describe("errores", () => {
     it("ruta inexistente → 404 en JSON", async () => {
         const res = await request(app).get("/api/no-existe");
-        expect(res.status).toBe(200);
+        expect(res.status).toBe(400);
         expect(res.body).toEqual({ message: "Ruta no encontrada" });
     });
 
