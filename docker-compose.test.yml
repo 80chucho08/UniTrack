@@ -15,9 +15,10 @@ services:
       - "127.0.0.1:3307:3306"
     tmpfs: [/var/lib/mysql]
     healthcheck:
-      # Por TCP y con contraseña: durante la inicialización MySQL arranca una vez sin red,
-      # y un ping por socket la daría por lista antes de tiempo
-      test: ["CMD", "mysql", "-h", "127.0.0.1", "-uroot", "-punitrack-test", "-e", "SELECT 1"]
+      # Por TCP: durante la inicialización MySQL arranca una vez sin red, y un ping por
+      # socket la daría por lista antes de tiempo. SIN iniciar sesión: MySQL recuerda a
+      # quien ya entró, y eso ocultaría a las pruebas los fallos del primer login.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
       interval: 2s
       timeout: 3s
       retries: 40

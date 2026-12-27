@@ -15,6 +15,7 @@ export default async function setup() {
             port: Number(env.DB_PORT),
             user: env.DB_USER,
             password: env.DB_PASSWORD,
+            allowPublicKeyRetrieval: true, // base desechable y local (ver config/env.js)
         });
     } catch (error) {
         throw new Error(

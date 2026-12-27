@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  NODE_VERSION: "22.23.5" # la misma que en los Dockerfile
+  NODE_VERSION: "22.24.0" # la misma que en los Dockerfile
 
 jobs:
   frontend:

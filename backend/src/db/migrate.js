@@ -27,6 +27,7 @@ const run = async () => {
         user: config.db.user,
         password: config.db.password,
         database: config.db.name,
+        allowPublicKeyRetrieval: config.db.allowPublicKeyRetrieval,
         multipleStatements: true,
     });
 

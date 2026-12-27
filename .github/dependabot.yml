@@ -1,0 +1,41 @@
+# Dependabot abre PR con actualizaciones; la CI comprueba cada uno y tú decides si mergear.
+# (Las alertas de seguridad se activan aparte, en Settings → Advanced Security.)
+version: 2
+
+updates:
+  # Cada lunes, lo menor (minor/patch) agrupado para no recibir un PR por dependencia.
+  # Las versiones mayores llegan en PR separados porque pueden romper cosas y hay que leer sus notas.
+  - package-ecosystem: npm
+    directories: [/backend, /frontend]
+    schedule:
+      interval: weekly
+      day: monday
+    # Espera unos días antes de proponer una versión: las maliciosas suelen detectarse pronto.
+    # No aplica a los PR de seguridad, que llegan de inmediato.
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
+
+  # Las imágenes base (FROM) de los Dockerfile
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    ignore:
+      # Node cambia de versión mayor a mano, junto con NODE_VERSION en los workflows
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+
+  # Actualiza el SHA de las actions y su comentario de versión
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
