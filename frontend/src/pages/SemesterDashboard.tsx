@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { useCallback, useEffect, useState, useContext } from 'react';
+import { useEffect, useState, useContext } from 'react';
 import { BookOpen, LayoutGrid, List, Plus, Search, X } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import { getSubjects, type Subject } from '../services/subjectService';
@@ -21,22 +21,31 @@ function SemesterDashboard() {
     const [view, setView] = useState<ViewMode>("list");
     const [search, setSearch] = useState("");
 
-
-    const fetchSubjects = useCallback(async () => {
-        try {
-            if (!token || !semesterId) return;
-            const data = await getSubjects(Number(semesterId), token);
-            setSubjects(data);
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setLoading(false);
-        }
-    }, [semesterId, token]);
+    // Al cambiar, el efecto vuelve a pedir las materias (p. ej. tras crear una)
+    const [reloadKey, setReloadKey] = useState(0);
 
     useEffect(() => {
+        // Si cambias de semestre antes de que llegue la respuesta, se descarta:
+        // si no, las materias del anterior podrían pisar a las del nuevo.
+        let cancelled = false;
+
+        const fetchSubjects = async () => {
+            try {
+                if (!token || !semesterId) return;
+                const data = await getSubjects(Number(semesterId), token);
+                if (!cancelled) setSubjects(data);
+            } catch (error) {
+                console.error(error);
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        };
         fetchSubjects();
-    }, [fetchSubjects]);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [semesterId, token, reloadKey]);
 
     const query = search.trim().toLowerCase();
     const visibleSubjects = query
@@ -218,7 +227,7 @@ function SemesterDashboard() {
                 <CreateSubjectModal
                     semesterId={Number(semesterId)}
                     onClose={() => setIsModalOpen(false)}
-                    onCreated={fetchSubjects} // Refresca la lista
+                    onCreated={() => setReloadKey(key => key + 1)} // Refresca la lista
                 />
             )}
 
