@@ -24,12 +24,12 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 - [x] Runner de migraciones (`npm run migrate`, servicio `migrate` en compose).
 - [x] Docker Security: `.dockerignore`, sin secrets en la imagen, versiones fijas, MySQL sin puerto público, `read_only` donde aplique (+ `cap_drop: ALL`, `no-new-privileges`, redes separadas).
 
-## Fase 2 — CI con GitHub Actions
+## Fase 2 — CI con GitHub Actions ✅
 
 - [x] Pipeline en cada push/PR: lint, build, pruebas, `docker build` (`.github/workflows/ci.yml`).
 - [x] Pruebas del backend (Vitest + Supertest contra una MySQL desechable, `docker-compose.test.yml`).
 - [x] Seguridad: `npm audit`, Trivy sobre imágenes (`.github/workflows/security.yml`), Dependabot (`.github/dependabot.yml`).
-- [ ] Protección de rama `main` (no se mergea si la CI falla).
+- [x] Protección de rama `main` (no se mergea si la CI falla): ruleset "Proteger main" en Settings → Rules.
 
 ## Fase 3 — Servidor real (VPS)
 
@@ -80,3 +80,4 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 - **2026-12-26** — Arranca la Fase 2. Hecho: 66 pruebas del backend (autenticación, aislamiento entre usuarios, CRUD, validación, errores) contra una MySQL real en RAM, y el workflow de CI con tres jobs. Decisiones: la CI usa la misma base de pruebas que la PC (`npm run test:db`), arranca el stack completo en vez de solo construir las imágenes, y fija las actions por SHA. Verificado: quitar un filtro `user_id` o la comprobación de contraseña hace fallar las pruebas; los pasos corren en Linux desde una copia limpia. Encontrado y sin corregir: se puede crear una materia en el semestre de otro usuario, y `POST /api/schedule/grid` sin `end_time` da 500.
 - **2026-12-26** — La CI corrió en verde en GitHub (un primer fallo fue un 502 de Docker Hub: se relanzó el job). Corregidos los dos bugs encontrados al escribir las pruebas: crear una materia exige que el semestre sea propio (404 si no) y `end_time` es obligatoria en el horario (400 en vez de 500). Primero se escribieron las pruebas, se vieron fallar y luego se corrigió.
 - **2026-12-26** — Hecho: escaneo de seguridad. `npm audit fix` dejó en 0 los dos paquetes (8 vulnerabilidades en el backend y 20 en el frontend) sin tocar `package.json`. Trivy encontró 13 en la imagen del backend y 33 en la del frontend, todas en paquetes de Alpine de la imagen base: se corrigen con `apk upgrade` al construir. Decisiones: solo bloquea lo alto o crítico que ya tiene arreglo; se escanea también cada semana porque las vulnerabilidades aparecen sin que cambie el código; Trivy va fijado por digest (en marzo de 2026 comprometieron sus etiquetas). Node sube a 22.24.0. Al actualizar, `mysql2` 3.27 dejó de conectar en Docker (`caching_sha2_password` sin TLS); las pruebas no lo vieron porque el healthcheck de su base ya había iniciado sesión, y sí lo detectó el arranque del stack completo. Corregido con `DB_ALLOW_PUBLIC_KEY_RETRIEVAL` y cambiando ese healthcheck.
+- **2026-12-26** — Hecho: `main` protegida con un ruleset (solo por PR, siete comprobaciones obligatorias, sin force-push ni borrado, sin excepciones para el dueño). Termina la Fase 2. Ejercicio: una prueba rota a propósito, localizada en el log de la CI y corregida con otro commit. Pendiente: revisar los primeros PR de Dependabot.
