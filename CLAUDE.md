@@ -19,6 +19,7 @@ Cada paquete se ejecuta desde su carpeta (`backend/` o `frontend/`); el `package
 - El frontend no tiene pruebas: verifica con `npm run build` y `npm run lint`.
 - CI: `.github/workflows/ci.yml` corre en cada PR y en `main` tres jobs (lint y build del frontend, pruebas del backend, stack completo de Docker). Las actions van fijadas por SHA. La versión de Node está en `NODE_VERSION` de `ci.yml` y `security.yml` y en los dos Dockerfile: cámbialas juntas.
 - Seguridad: `.github/workflows/security.yml` corre en cada PR, en `main` y cada lunes `npm audit` (falla desde nivel alto) y Trivy sobre las dos imágenes (altas y críticas con arreglo disponible). Si Trivy falla por paquetes de Alpine, basta reconstruir: los Dockerfile hacen `apk upgrade`. Dependabot (`.github/dependabot.yml`) propone actualizaciones los lunes.
+- `main` está protegida (ruleset "Proteger main"): solo se cambia por PR con las siete comprobaciones en verde. Si renombras un job de `ci.yml` o `security.yml`, actualiza el ruleset o ningún PR se podrá mergear.
 
 `npm run build` y `npm run lint` del frontend pasan limpios; mantenlos así. El lint usa las reglas del compilador de `eslint-plugin-react-hooks` 7 (p. ej. prohíbe `setState` síncrono dentro de `useEffect`) y `react-refresh/only-export-components`, por eso el contexto (`context/AuthContext.tsx`) y su proveedor (`context/AuthProvider.tsx`) están en archivos separados.
 
