@@ -108,10 +108,10 @@ const createScheduleEntry = z
         subject_id: id("id de materia"),
         day: z.enum(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], { error: "Día inválido (Monday a Saturday)" }),
         start_time: time("La hora de inicio"),
-        end_time: time("La hora de fin").nullable().optional(),
+        end_time: time("La hora de fin"), // obligatoria: la columna es NOT NULL
         classroom: nullableText("El salón", 50).optional(),
     })
-    .refine((entry) => !entry.end_time || entry.end_time > entry.start_time, {
+    .refine((entry) => entry.end_time > entry.start_time, {
         error: "La hora de fin debe ser posterior a la de inicio",
         path: ["end_time"],
     });

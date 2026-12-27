@@ -21,7 +21,7 @@ Base de montaje en `backend/src/app.js`. Las rutas protegidas requieren `Authori
 | `GET /api/semesters` | Sí | `200` arreglo con `id`, `name`. |
 | `POST /api/semesters` | Sí | Body `{ name, period }`; `201 { message, semesterId }`. |
 | `GET /api/semesters/:semesterId/subjects` | Sí | `200` arreglo de materias con `id`, `user_id`, `semester_id`, `name`, `teacher_name`, `color`. |
-| `POST /api/semesters/:semesterId/subjects` | Sí | Body requiere `name`; admite `teacher_name`, `teacher_email`, `credits`, `color`, `evaluation_criteria`. `201 { message, subjectId }`. |
+| `POST /api/semesters/:semesterId/subjects` | Sí | Body requiere `name`; admite `teacher_name`, `teacher_email`, `credits`, `color`, `evaluation_criteria`. `201 { message, subjectId }`; `404` si el semestre no es del usuario. |
 | `GET /api/subjects` | Sí | `200` todas las materias del usuario (`id`, `name`, `color`, `semester_id`, `semester_name`), del semestre más reciente al más antiguo. |
 | `GET /api/todos` | Sí | `200` todas las tareas del usuario, con o sin materia, con los mismos campos que las de materia. |
 | `POST /api/todos` | Sí | Body `{ title, subject_id?, description?, due_date? }`; sin `subject_id` la tarea queda sin materia. `201` con la tarea; `404` si la materia no es del usuario. |
@@ -41,7 +41,7 @@ Base de montaje en `backend/src/app.js`. Las rutas protegidas requieren `Authori
 | `GET /api/schedule/subject/:subjectId` | Sí | `200` clases de la materia (`schedule_id`, `day`, `start_time`/`end_time` `HH:mm`, `classroom`) ordenadas por día y hora. |
 | `GET /api/schedule/subjects/:semesterId` | Sí | `200` arreglo de materias con ID, propietario, semestre, nombre y color. |
 | `GET /api/schedule/grid` | Sí | `200` asignaciones del usuario: `schedule_id`, día, horas, aula y datos de materia. |
-| `POST /api/schedule/grid` | Sí | Body requiere `subject_id` (materia del usuario), `day` (`Monday`–`Saturday`), `start_time` `HH:MM[:SS]`; opcionales `end_time` (posterior al inicio) y `classroom`. `201 { message, insertedId }`; `404` si la materia no es del usuario. |
+| `POST /api/schedule/grid` | Sí | Body requiere `subject_id` (materia del usuario), `day` (`Monday`–`Saturday`), `start_time` y `end_time` `HH:MM[:SS]` (fin posterior al inicio); opcional `classroom`. `201 { message, insertedId }`; `404` si la materia no es del usuario. |
 | `DELETE /api/schedule/grid/:id` | Sí | Borra por ID y usuario; `200 { message }` o `404` si no se afectó fila. |
 
 ## Consumo frontend y advertencias de contrato

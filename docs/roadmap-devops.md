@@ -26,7 +26,7 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 
 ## Fase 2 — CI con GitHub Actions
 
-- [ ] Pipeline en cada push/PR: lint, build, pruebas, `docker build` (`.github/workflows/ci.yml`; falta verla correr en GitHub).
+- [x] Pipeline en cada push/PR: lint, build, pruebas, `docker build` (`.github/workflows/ci.yml`).
 - [x] Pruebas del backend (Vitest + Supertest contra una MySQL desechable, `docker-compose.test.yml`).
 - [ ] Seguridad: `npm audit`, Trivy sobre imágenes, Dependabot.
 - [ ] Protección de rama `main` (no se mergea si la CI falla).
@@ -56,7 +56,7 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 
 - [ ] Login con Google (ID token verificado en backend → JWT propio).
 - [ ] JWT en cookie `httpOnly` + `Secure` + `SameSite`, con refresh tokens.
-- [ ] Auditoría de autorización: cada endpoint valida el dueño (`user_id`). Ya corregido: `POST /api/schedule/grid` aceptaba materias de otros usuarios. Pendiente: `POST /api/semesters/:semesterId/subjects` no comprueba de quién es el semestre.
+- [ ] Auditoría de autorización: cada endpoint valida el dueño (`user_id`). Ya corregido: `POST /api/schedule/grid` aceptaba materias de otros usuarios y `POST /api/semesters/:semesterId/subjects`, semestres de otros usuarios.
 
 ## Fase 7 — Monitoreo, logs y errores
 
@@ -78,3 +78,4 @@ Marca `[x]` al terminar cada punto y anota en **Bitácora** lo aprendido o decid
 - **2026-12-01** — Hecho: `frontend/Dockerfile` (compila con Node y sirve con `nginx-unprivileged:1.31.7-alpine3.24`, usuario `nginx`, puerto 8080; imagen de 92 MB sin Node). `nginx/default.conf`: fallback de la SPA a `index.html`, `/assets/` con caché de un año (nombres con hash) e `index.html` sin caché, gzip, `/healthz`, y proxy de `/api/` al contenedor `backend` (resuelto en cada petición con el DNS de Docker) con `X-Forwarded-*` y `X-Request-Id`. El frontend se compila con `VITE_API_URL=/api`: mismo origen, sin CORS. CSP estricta (solo Google Fonts como externo) sin violaciones en Login, Registro, Inicio, Horario y To-Do. Verificado con los dos contenedores en una red de Docker: registro e inicio de sesión de punta a punta, recarga en rutas internas, backend sin puerto publicado y el mismo request id en el log de nginx y en el de pino.
 - **2026-12-01** — Hecho: `docker-compose.yml` con `db` (MySQL 8.0.45, volumen `db-data`, sin puertos), `migrate`, `backend` y `frontend` (solo `127.0.0.1:8080`). Esquema base extraído a `000_initial_schema.sql` y runner de migraciones con tabla `schema_migrations`, candado y modo `--baseline`. Redes `app` y `data` (internal): el frontend no puede resolver `db` y la BD no sale a internet. `read_only`, `cap_drop: ALL` y `no-new-privileges` en backend y frontend. De paso: los límites de zod eran mayores que varias columnas (p. ej. nombre de semestre 100 contra 50), lo que daba 500; ahora coinciden. Verificado: arranque en orden, regresión 28/28 a través de nginx, 400 con un nombre de 60 caracteres y datos intactos tras `down`/`up`. **Fase 1 cerrada.**
 - **2026-12-26** — Arranca la Fase 2. Hecho: 66 pruebas del backend (autenticación, aislamiento entre usuarios, CRUD, validación, errores) contra una MySQL real en RAM, y el workflow de CI con tres jobs. Decisiones: la CI usa la misma base de pruebas que la PC (`npm run test:db`), arranca el stack completo en vez de solo construir las imágenes, y fija las actions por SHA. Verificado: quitar un filtro `user_id` o la comprobación de contraseña hace fallar las pruebas; los pasos corren en Linux desde una copia limpia. Encontrado y sin corregir: se puede crear una materia en el semestre de otro usuario, y `POST /api/schedule/grid` sin `end_time` da 500.
+- **2026-12-26** — La CI corrió en verde en GitHub (un primer fallo fue un 502 de Docker Hub: se relanzó el job). Corregidos los dos bugs encontrados al escribir las pruebas: crear una materia exige que el semestre sea propio (404 si no) y `end_time` es obligatoria en el horario (400 en vez de 500). Primero se escribieron las pruebas, se vieron fallar y luego se corrigió.
