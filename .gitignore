@@ -13,3 +13,6 @@ frontend/dist
 
 # General
 .DS_Store
+
+# La crea la extensión de Salesforce de VS Code al abrir la carpeta
+.sf/
